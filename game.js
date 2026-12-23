@@ -1,4 +1,4 @@
-// RECOURCES:
+// RESOURCES:
 // - JavaScript Guide: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide
 // - Using images: https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Using_images
 // - Basic usage of canvas: https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Basic_usage
@@ -8,6 +8,7 @@
     
 const canvas = document.getElementById("game"); // Selects a canvas-element (<canvas id="game"></canvas> in my HTML)
 const ctx = canvas.getContext("2d"); // Creates the drawing context
+const currentScoreDisplay = document.getElementById("current-score");
 
     // Selects UI elements:
 const startScreen = document.getElementById("start-screen");
@@ -58,15 +59,16 @@ pigeonImages.pigeon2.src = "assets/sprites/pigeon-02.png";
 
 // 5. Canvas Configuration
 
-    // Determine canvas size:
-    function resizeCanvas() {
-        canvas.width = canvas.clientWidth;      // get current width and set it
-        canvas.height = canvas.clientHeight;    // get current height and set it
-    }
+// Determine canvas size:
+function resizeCanvas() {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
 
-    resizeCanvas(); // Call function once during initialization
+    canvas.width = width;
+    canvas.height = height;
+}
 
-    window.addEventListener("resize", resizeCanvas); // Call function whenever window is resized
+resizeCanvas(); // Set initial canvas size
 
 // 6. Player Logic
 
@@ -156,6 +158,8 @@ function updateScore() {
         if (!obstacle.passed && obstacle.x + obstacle.width < player.x) {
             score++;
             obstacle.passed = true;
+
+            currentScoreDisplay.textContent = score;
         }
     }
 }
@@ -204,7 +208,6 @@ function drawObstacles() {
             obstacle.topHeight
         );
 
-        // Draw lower obstacle:
         // Draw lower obstacle:
             ctx.fillRect(
                 obstacle.x,
@@ -288,7 +291,44 @@ function startGame() {
     gameOverScreen.hidden = true;
 
     currentGameState = GAME_STATES.FLYING;
+
+
+    currentScoreDisplay.textContent = score;
+    currentScoreDisplay.hidden = false;
 }
+
+// Handle canvas resizing:
+function handleCanvasResize() {
+    const previousWidth = canvas.width;
+    const previousHeight = canvas.height;
+
+    resizeCanvas();
+
+    // Check whether canvas size changed:
+    if (canvas.width === previousWidth && canvas.height === previousHeight) {
+        return;
+    }
+
+    // Preserve player's relative vertical position:
+    const playerCenterRatio = previousHeight > 0
+        ? (player.y + player.height / 2) / previousHeight
+        : 0.5;
+
+    player.y = playerCenterRatio * canvas.height - player.height / 2;
+
+    // Keep player inside canvas:
+    player.x = Math.max(0, Math.min(player.x, canvas.width - player.width));
+    player.y = Math.max(0, Math.min(player.y, canvas.height - player.height));
+
+    player.velocityY = 0;
+
+    // Reset obstacles and timer:
+    obstacles.length = 0;
+    lastObstacleTime = performance.now();
+}
+
+// Listen for window resizing:
+window.addEventListener("resize", handleCanvasResize);
 
 // Handle character selection:
 document.querySelectorAll(".character").forEach(button => {
@@ -320,11 +360,12 @@ function endGame() {
     bestScoreDisplay.textContent = bestScore;
 
     gameOverScreen.hidden = false;
+
+    currentScoreDisplay.hidden = true;
 }
 
 // 14. Initialization
 
-// Wait for all images to load:
 // Wait for all images to load:
 function loadAssets() {
     const images = Object.values(pigeonImages);
