@@ -24,6 +24,11 @@ This is a small project, with a focus on learning, simplicity and responsive gam
 
 AI tools were used selectively as a supporting resource during development, particularly for guidance, troubleshooting and exploring implementation approaches. The project also serves as an opportunity to develop and apply my own JavaScript skills.
 
+## Credits
+
+Flappy Pigeon uses third-party pixel art.
+See [CREDITS.md](CREDITS.md) for attribution and source information.
+
 ## License
 
 All rights reserved. No redistribution, modification or commercial use without prior permission.

@@ -28,31 +28,67 @@
                 0
             </div>
 
+            <!-- Game Controls -->
+            <div id="game-controls" class="game-controls" hidden>
+                <button type="button" id="pause-button">Pause</button>
+                <button type="button" id="escape-button">Escape</button>
+            </div>
+
+            <!-- Pause Screen -->
+            <div id="pause-screen" class="overlay pause-overlay" hidden>
+                <div class="pause-panel">
+                    <h2>Paused</h2>
+
+                    <button type="button" id="resume-button">
+                        Continue
+                    </button>
+
+                    <button type="button" id="main-menu-button">
+                        Main Menu
+                    </button>
+                </div>
+            </div>
+
             <!-- Start Screen -->
             <div id="start-screen" class="overlay">
+
                 <h2>Choose your pigeon</h2>
 
+                <!-- Character Selection -->
                 <div class="character-selection">
+
                     <button type="button" class="character selected" data-skin="0">
-                        <canvas class="character-preview" id="preview-pigeon-1"
-                            width="32" height="32"
-                            aria-label="Grey pigeon">
-                        </canvas>
+                        <img src="assets/sprites/by_carysaurus/Pigeon-Idle.png"
+                            alt="Carysaurus pigeon">
                         <span>Pigeon 1</span>
                     </button>
 
                     <button type="button" class="character" data-skin="1">
-                        <canvas class="character-preview" id="preview-pigeon-2"
-                            width="32" height="32"
-                            aria-label="Pigeon">
-                        </canvas>
+                        <img src="assets/sprites/by_kangjung/pigeon_eat-Sheet.png"
+                            alt="Kangjung pigeon">
                         <span>Pigeon 2</span>
                     </button>
+
                 </div>
 
-                <button type="button" id="start-button">Start Game</button>
-            </div>
+                <!-- Difficulty Selection -->
+                <div class="difficulty-picker">
 
+                    <label for="difficulty-select">Difficulty</label>
+
+                    <select id="difficulty-select">
+                        <option value="easy">Easy</option>
+                        <option value="normal" selected>Normal</option>
+                        <option value="hard">Hard</option>
+                    </select>
+
+                </div>
+
+                <button type="button" id="start-button">
+                    Start Game
+                </button>
+
+            </div>
             <!-- Game Over Screen -->
             <div id="game-over-screen" class="overlay" hidden>
                 <h2>Game Over!</h2>

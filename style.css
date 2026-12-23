@@ -101,7 +101,7 @@ canvas {
 /* ---------- Start Screen ---------- */
 
 #start-screen {
-    gap: 28px;
+    gap: 20px;
     padding: 28px 20px;
 
     background: linear-gradient(
@@ -142,7 +142,7 @@ canvas {
     padding: 18px 10px;
 
     border: 2px solid #c2d7e0;
-    background: rgba(255, 255, 255, 0.85);
+    background: #d3e2eac4;;
     color: #202b33;
 
     transition:
@@ -393,4 +393,262 @@ button:focus-visible {
     *::after {
         transition-duration: 0.01ms !important;
     }
+}
+
+/* ---------- Character Preview ---------- */
+
+.character-preview {
+    width: 76px;
+    height: 76px;
+    image-rendering: pixelated;
+}
+
+
+/* ---------- Game Controls ---------- */
+
+.game-controls {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 3;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    pointer-events: none;
+}
+
+.game-controls[hidden] {
+    display: none;
+}
+
+.game-controls button {
+    min-width: 72px;
+    min-height: 38px;
+    padding: 8px 12px;
+
+    border: 2px solid #202b33;
+    background: rgba(255, 255, 255, 0.92);
+    color: #202b33;
+
+    font-size: 0.8rem;
+    font-weight: 700;
+
+    pointer-events: auto;
+
+    box-shadow: 0 3px 0 rgba(32, 43, 51, 0.25);
+
+    transition: transform 150ms ease, background 150ms ease;
+}
+
+.game-controls button:hover {
+    background: #d9f0f8;
+    transform: translateY(-2px);
+}
+
+
+/* ---------- Pause Screen ---------- */
+
+.pause-overlay {
+    background: rgba(20, 40, 52, 0.68);
+}
+
+.pause-panel {
+    width: min(85%, 270px);
+    padding: 26px 20px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+
+    background: #eaf3f7;
+    border: 3px solid #202b33;
+    color: #202b33;
+}
+
+.pause-panel h2 {
+    font-size: 1.8rem;
+}
+
+.pause-panel p {
+    color: #62727d;
+    font-size: 0.9rem;
+}
+
+#resume-button {
+    min-height: 46px;
+    min-width: 150px;
+    padding: 12px 28px;
+
+    border: none;
+    background: #2786a8;
+    color: white;
+
+    font-size: 1rem;
+    font-weight: 700;
+
+    box-shadow: 0 4px 0 #1c6682;
+
+    transition: background 150ms ease, transform 150ms ease;
+}
+
+#resume-button:hover {
+    background: #1c6682;
+    transform: translateY(-2px);
+}
+
+
+/* ---------- Score Position ---------- */
+
+.current-score {
+    top: 54px;
+}
+
+
+/* ---------- Landscape ---------- */
+
+@media (orientation: landscape) and (max-height: 600px) {
+
+    .game-controls {
+        top: 8px;
+        left: 8px;
+        right: 8px;
+    }
+
+    .game-controls button {
+        min-height: 32px;
+        padding: 5px 10px;
+    }
+
+    .current-score {
+        top: 10px;
+        font-size: 2rem;
+    }
+}
+
+/* ---------- Character Preview ---------- */
+
+.character-preview {
+    display: block;
+    width: 64px;
+    height: 64px;
+    flex: 0 0 64px;
+    image-rendering: pixelated;
+}
+
+
+/* ---------- Difficulty Selection ---------- */
+
+.difficulty-picker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+
+    font-family: Arial, sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #202b33;
+}
+
+#difficulty-select {
+    appearance: none;
+    -webkit-appearance: none;
+
+    width: 180px;
+    min-height: 46px;
+    padding: 10px 38px 10px 16px;
+
+    border: 2px solid #1c6682;
+    background-color: #3776959b;
+    color: white;
+
+    font-family: Arial, sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: center;
+    text-align-last: center;
+
+    cursor: pointer;
+
+    /* Custom dropdown arrow */
+    background-image:
+        linear-gradient(45deg, transparent 50%, white 50%),
+        linear-gradient(135deg, white 50%, transparent 50%);
+    background-position:
+        calc(100% - 17px) 19px,
+        calc(100% - 12px) 19px;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+
+    box-shadow: 0 4px 0 #1c6682;
+
+    transition:
+        background-color 160ms ease,
+        transform 160ms ease;
+}
+
+#difficulty-select:hover {
+    background-color: #1c6682;
+    transform: translateY(-2px);
+}
+
+#difficulty-select:focus-visible {
+    outline: none;
+}
+
+#difficulty-select option {
+    background: #eaf3f7;
+    color: #202b33;
+    font-family: Arial, sans-serif;
+    font-weight: 700;
+}
+
+/* ---------- Pause Screen ---------- */
+
+.pause-overlay {
+    background: rgba(20, 40, 52, 0.75);
+}
+
+.pause-panel {
+    width: min(85%, 270px);
+    padding: 26px 20px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+
+    background: #eaf3f7;
+    border: 3px solid #202b33;
+    color: #202b33;
+}
+
+.pause-panel h2 {
+    font-size: 1.8rem;
+}
+
+#resume-button,
+#main-menu-button {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 20px;
+
+    border: none;
+    background: #2786a8;
+    color: white;
+
+    font: inherit;
+    font-weight: 700;
+
+    transition: background 160ms ease, transform 160ms ease;
+}
+
+#resume-button:hover,
+#main-menu-button:hover {
+    background: #1c6682;
+    transform: translateY(-2px);
 }
