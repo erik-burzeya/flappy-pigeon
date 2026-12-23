@@ -22,8 +22,8 @@ A small, mobile-friendly Flappy Bird-inspired browser game featuring two pixel-a
 
 This is a small project, with a focus on learning, simplicity and responsive game development.
 
+AI tools were used selectively as a supporting resource during development, particularly for guidance, troubleshooting and exploring implementation approaches. The project also serves as an opportunity to develop and apply my own JavaScript skills.
+
 ## License
 
 All rights reserved. No redistribution, modification or commercial use without prior permission.
-
-<!-- -->
