@@ -47,23 +47,123 @@ let selectedSkin = 0;
 
 // 4. Asset Loading
 
-    // 
+const pigeonImages = {
+    pigeon1: new Image(),
+    pigeon2: new Image()
+};
 
+// Set image sources:
+pigeonImages.pigeon1.src = "assets/sprites/pigeon-01.png";
+pigeonImages.pigeon2.src = "assets/sprites/pigeon-02.png";
 
-// 5. Player Logic
+// 5. Canvas Configuration
 
-// 6. Obstacle Logic
+    // Determine canvas size:
+    function resizeCanvas() {
+        canvas.width = canvas.clientWidth;      // get current width and set it
+        canvas.height = canvas.clientHeight;    // get current height and set it
+    }
 
-// 7. Collision Detection
+    resizeCanvas(); // Call function once during initialization
 
-// 8. Scoring System
+    window.addEventListener("resize", resizeCanvas); // Call function whenever window is resized
 
-// 9. Input Handling
+// 6. Player Logic
 
-// 10. Rendering
+const player = {
+    x: 80,
+    y: canvas.height / 2,
+    width: 48,
+    height: 36,
+    velocityY: 0
+};
 
-// 11. Game Loop
+function updatePlayer() {
+    player.velocityY += GAME_CONFIG.gravity; // Apply gravity; short for: player.velocityY = player.velocityY + GAME_CONFIG.gravity;
+    player.y += player.velocityY;            // Update vertical position
+}
 
-// 12. UI & Event Handling
+function flapPlayer() {
+    player.velocityY = GAME_CONFIG.flapStrength;    // Apply upward velocity
+}
 
-// 13. Initialization
+// 7. Obstacle Logic
+
+const obstacles = [];               // Stores all active obstacles in an array (multiple obstacles)
+
+function createObstacle() {         // Adding obstacles
+    const minHeight = 40;
+    const maxHeight = canvas.height - GAME_CONFIG.obstacleGap - 40;
+
+    const topHeight = Math.random() * (maxHeight - minHeight) + minHeight;
+
+    obstacles.push({
+        x: canvas.width,
+        topHeight: topHeight,
+        width: 60
+    });
+}
+
+function updateObstacles() {        // Update obstacle movement:
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+        obstacles[i].x -= GAME_CONFIG.obstacleSpeed;
+
+        if (obstacles[i].x + obstacles[i].width < 0) {
+            obstacles.splice(i, 1);
+        }
+    }
+}
+// 8. Collision Detection
+
+function checkCollision() {
+
+    // Check screen boundaries:
+    if (player.y < 0 || player.y + player.height > canvas.height) {
+        return true;
+    }
+    // || is the logical OR operator
+    
+
+// Check obstacle collisions:
+    for (let i = 0; i < obstacles.length; i++) {
+
+        const obstacle = obstacles[i];
+
+        const horizontalCollision =
+            player.x + player.width > obstacle.x &&
+            player.x < obstacle.x + obstacle.width;
+
+        const verticalCollision =
+            player.y < obstacle.topHeight ||
+            player.y + player.height > obstacle.topHeight + GAME_CONFIG.obstacleGap;
+
+        if (horizontalCollision && verticalCollision) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// 9. Scoring System
+
+function updateScore() {
+    for (let i = 0; i < obstacles.length; i++) {
+
+        const obstacle = obstacles[i];
+
+        if (!obstacle.passed && obstacle.x + obstacle.width < player.x) {
+            score++;
+            obstacle.passed = true;
+        }
+    }
+}
+// 10. Input Handling
+
+// 11. Rendering
+
+// 12. Game Loop
+
+// 13. UI & Event Handling
+
+// 14. Initialization
