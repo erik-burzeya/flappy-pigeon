@@ -54,8 +54,8 @@ const pigeonImages = {
 };
 
 // Set image sources:
-pigeonImages.pigeon1.src = "assets/sprites/pigeon-01.png";
-pigeonImages.pigeon2.src = "assets/sprites/pigeon-02.png";
+pigeonImages.pigeon1.src = "assets/sprites/pigeon-01.gif";
+pigeonImages.pigeon2.src = "assets/sprites/pigeon-02.gif";
 
 // 5. Canvas Configuration
 

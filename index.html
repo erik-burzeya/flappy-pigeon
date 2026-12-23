@@ -18,33 +18,33 @@
         </header>
 
         <section class="game-screen">
-            
+
             <canvas id="game" aria-label="Flappy Pigeon game area">
                 Your browser does not support HTML Canvas.
             </canvas>
-            
+
             <!-- Current Score -->
             <div id="current-score" class="current-score" aria-live="polite" hidden>
                 0
             </div>
-            
+
             <!-- Start Screen -->
             <div id="start-screen" class="overlay">
                 <h2>Choose your pigeon</h2>
 
                 <div class="character-selection">
-                    <button class="character selected" data-skin="0">
+                    <button type="button" class="character selected" data-skin="0">
                         <img src="assets/sprites/pigeon-01.gif" alt="Grey pigeon">
                         <span>Pigeon 1</span>
                     </button>
 
-                    <button class="character" data-skin="1">
+                    <button type="button" class="character" data-skin="1">
                         <img src="assets/sprites/pigeon-02.gif" alt="White pigeon">
                         <span>Pigeon 2</span>
                     </button>
                 </div>
 
-                <button id="start-button">Start Game</button>
+                <button type="button" id="start-button">Start Game</button>
             </div>
 
             <!-- Game Over Screen -->
@@ -52,13 +52,13 @@
                 <h2>Game Over!</h2>
                 <p>Score: <span id="final-score">0</span></p>
                 <p>Best: <span id="best-score">0</span></p>
-                <button id="restart-button">Play Again</button>
+                <button type="button" id="restart-button">Play Again</button>
             </div>
 
         </section>
 
         <footer class="game-footer">
-            <p>Tap or press SPACE to fly.</p>
+            <p>Tap, click or press SPACE / ↑ to fly.</p>
             <p>© 2026 Flappy Pigeon</p>
         </footer>
 
