@@ -1,6 +1,10 @@
-# 🕊️ Flappy-Pigeon
+<h1 align="center">
+  <img src="assets/sprites/pigeon.png" width="36" alt="Pigeon">
+  Flappy-Pigeon
+</h1>
+<p>A small, mobile-friendly browser game inspired by Flappy Bird, featuring two original pixel-art pigeons. Navigate through obstacles, avoid collisions, and try to achieve the highest score.
 
-A small, mobile-friendly Flappy Bird-inspired browser game featuring two pixel-art pigeons.
+Originally created as a small personal project for my teacher.</p>
 
 ## Features
 
