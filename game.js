@@ -100,7 +100,8 @@ function createObstacle() {         // Adding obstacles
     obstacles.push({
         x: canvas.width,
         topHeight: topHeight,
-        width: 60
+        width: 60,
+        passed: false
     });
 }
 
@@ -167,7 +168,7 @@ function handleKeyboardInput(event) {
     if (event.code === "Space" || event.code === "ArrowUp") {
         event.preventDefault();
 
-        if (currentGameState === GAME_STATES.FLYING) {
+        if (!event.repeat && currentGameState === GAME_STATES.FLYING) {
             flapPlayer();
         }
     }
@@ -204,12 +205,13 @@ function drawObstacles() {
         );
 
         // Draw lower obstacle:
-        ctx.fillRect(
-            obstacle.x,
-            obstacle.topHeight + GAME_CONFIG.obstacleGap,
-            obstacle.width,
-            canvas.height
-        );
+        // Draw lower obstacle:
+            ctx.fillRect(
+                obstacle.x,
+                obstacle.topHeight + GAME_CONFIG.obstacleGap,
+                obstacle.width,
+                canvas.height - obstacle.topHeight - GAME_CONFIG.obstacleGap
+            );
     });
 }
 
@@ -280,7 +282,7 @@ function startGame() {
 
     obstacles.length = 0;
 
-    lastObstacleTime = 0;
+    lastObstacleTime = performance.now();
 
     startScreen.hidden = true;
     gameOverScreen.hidden = true;
@@ -323,14 +325,26 @@ function endGame() {
 // 14. Initialization
 
 // Wait for all images to load:
+// Wait for all images to load:
 function loadAssets() {
     const images = Object.values(pigeonImages);
 
     return Promise.all(
         images.map(image => {
             return new Promise((resolve, reject) => {
-                image.onload = resolve;
-                image.onerror = reject;
+
+                if (image.complete) {
+                    if (image.naturalWidth > 0) {
+                        resolve();
+                    } else {
+                        reject(new Error("Image failed to load."));
+                    }
+
+                    return;
+                }
+
+                image.addEventListener("load", resolve, { once: true });
+                image.addEventListener("error", reject, { once: true });
             });
         })
     );

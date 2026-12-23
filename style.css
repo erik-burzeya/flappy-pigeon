@@ -207,3 +207,7 @@ canvas {
         margin-top: 8px;
     }
 }
+
+canvas {
+    touch-action: none;
+}
