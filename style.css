@@ -310,6 +310,12 @@ button:focus-visible {
     #start-button {
         width: min(100%, 220px);
     }
+
+    .character-preview {
+    width: 76px;
+    height: 76px;
+    image-rendering: pixelated;
+}
 }
 
 
