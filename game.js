@@ -24,11 +24,11 @@ const bestScoreDisplay = document.getElementById("best-score");
 // 2. Game Configuration
 
 const GAME_CONFIG = {
-    gravity: 0.4,
-    flapStrength: -7,
-    obstacleSpeed: 3,
-    obstacleGap: 150,
-    obstacleInterval: 1800
+    gravity: 0.12,
+    flapStrength: -3.8,
+    obstacleSpeed: 2,
+    obstacleGap: 180,
+    obstacleInterval: 2000
 };
 
 // 3. Game State
