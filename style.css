@@ -1,0 +1,209 @@
+css
+/* ===== General ===== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    background: #eaf3f7;
+    color: #202b33;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+}
+
+
+/* ===== Game Container ===== */
+
+.game-container {
+    width: 100%;
+    max-width: 500px;
+    padding: 20px;
+    text-align: center;
+}
+
+
+/* ===== Header ===== */
+
+.game-header {
+    margin-bottom: 20px;
+}
+
+.game-header h1 {
+    font-size: 2rem;
+    margin-bottom: 8px;
+}
+
+.game-header p {
+    color: #62727d;
+    font-size: 0.95rem;
+}
+
+
+/* ===== Game Screen ===== */
+
+.game-screen {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    max-height: 75vh;
+    overflow: hidden;
+    background: #9bd9ed;
+    border: 3px solid #202b33;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+
+/* ===== Overlays ===== */
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+
+    padding: 20px;
+    background: rgba(234, 243, 247, 0.92);
+}
+
+.overlay[hidden] {
+    display: none;
+}
+
+.overlay h2 {
+    font-size: 1.5rem;
+}
+
+
+/* ===== Character Selection ===== */
+
+.character-selection {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+}
+
+.character {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+
+    padding: 12px;
+    border: 2px solid #b5c8d2;
+    background: white;
+    color: #202b33;
+}
+
+.character img {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.character:hover,
+.character.selected {
+    border-color: #2786a8;
+    background: #d9f0f8;
+}
+
+
+/* ===== Buttons ===== */
+
+#start-button,
+#restart-button {
+    padding: 12px 28px;
+    border: none;
+    background: #2786a8;
+    color: white;
+    font-weight: bold;
+}
+
+#start-button:hover,
+#restart-button:hover {
+    background: #1c6682;
+}
+
+
+/* ===== Footer ===== */
+
+.game-footer {
+    margin-top: 20px;
+    color: #62727d;
+    font-size: 0.85rem;
+    line-height: 1.8;
+}
+
+
+/* ===== Responsive Design ===== */
+
+@media (max-width: 480px) {
+    .game-container {
+        padding: 12px;
+    }
+
+    .game-header h1 {
+        font-size: 1.6rem;
+    }
+
+    .game-screen {
+        max-height: 65vh;
+    }
+}
+
+
+/* ===== Landscape ===== */
+
+@media (orientation: landscape) and (max-height: 600px) {
+    body {
+        align-items: flex-start;
+    }
+
+    .game-container {
+        max-width: 750px;
+    }
+
+    .game-screen {
+        aspect-ratio: 16 / 9;
+        max-height: 65vh;
+        margin: 0 auto;
+    }
+
+    .game-header {
+        margin-bottom: 10px;
+    }
+
+    .game-header h1 {
+        font-size: 1.4rem;
+    }
+
+    .game-header p {
+        display: none;
+    }
+
+    .game-footer {
+        margin-top: 8px;
+    }
+}

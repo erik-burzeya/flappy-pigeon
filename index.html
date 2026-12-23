@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A small pigeon-themed Flappy Bird game.">
+    <title>Flappy Pigeon</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="game.js" defer></script>
+</head>
+<body>
+
+    <main class="game-container">
+
+        <header class="game-header">
+            <h1>🕊️ Flappy Pigeon</h1>
+            <p>A little game about the world's best pigeons.</p>
+        </header>
+
+        <section class="game-screen">
+
+            <canvas id="game" aria-label="Flappy Pigeon game area">
+                Your browser does not support HTML Canvas.
+            </canvas>
+
+            <!-- Start Screen -->
+            <div id="start-screen" class="overlay">
+                <h2>Choose your pigeon</h2>
+
+                <div class="character-selection">
+                    <button class="character selected" data-skin="0">
+                        <img src="assets/sprites/pigeon-01.png" alt="Grey pigeon">
+                        <span>Pigeon 1</span>
+                    </button>
+
+                    <button class="character" data-skin="1">
+                        <img src="assets/sprites/pigeon-02.png" alt="White pigeon">
+                        <span>Pigeon 2</span>
+                    </button>
+                </div>
+
+                <button id="start-button">Start Game</button>
+            </div>
+
+            <!-- Game Over Screen -->
+            <div id="game-over-screen" class="overlay" hidden>
+                <h2>Game Over!</h2>
+                <p>Score: <span id="final-score">0</span></p>
+                <p>Best: <span id="best-score">0</span></p>
+                <button id="restart-button">Play Again</button>
+            </div>
+
+        </section>
+
+        <footer class="game-footer">
+            <p>Tap or press SPACE to fly.</p>
+            <p>© 2026 Flappy Pigeon</p>
+        </footer>
+
+    </main>
+
+</body>
+</html>
