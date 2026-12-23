@@ -42,6 +42,7 @@ button {
 .game-header h1 {
     font-size: 2rem;
     margin-bottom: 8px;
+    letter-spacing: -0.5px;
 }
 
 .game-header p {
@@ -97,37 +98,90 @@ canvas {
 }
 
 
+/* ---------- Start Screen ---------- */
+
+#start-screen {
+    gap: 28px;
+    padding: 28px 20px;
+
+    background: linear-gradient(
+        180deg,
+        rgba(234, 247, 252, 0.97) 0%,
+        rgba(217, 240, 248, 0.97) 100%
+    );
+}
+
+#start-screen h2 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+    color: #202b33;
+}
+
+
 /* ---------- Character Selection ---------- */
 
 .character-selection {
     display: flex;
     justify-content: center;
-    gap: 20px;
+    gap: 14px;
+    width: 100%;
 }
 
 .character {
+    flex: 1;
+    max-width: 145px;
+    min-width: 0;
+
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    justify-content: center;
+    gap: 12px;
 
-    padding: 12px;
-    border: 2px solid #b5c8d2;
-    background: white;
+    padding: 18px 10px;
+
+    border: 2px solid #c2d7e0;
+    background: rgba(255, 255, 255, 0.85);
     color: #202b33;
+
+    transition:
+        transform 160ms ease,
+        border-color 160ms ease,
+        background 160ms ease,
+        box-shadow 160ms ease;
 }
 
 .character img {
-    width: 64px;
-    height: 64px;
+    width: 76px;
+    height: 76px;
     object-fit: contain;
     image-rendering: pixelated;
+
+    transition: transform 160ms ease;
 }
 
-.character:hover,
+.character span {
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+/* Hover and selection */
+
+.character:hover {
+    transform: translateY(-3px);
+    border-color: #2786a8;
+}
+
+.character:hover img {
+    transform: scale(1.06);
+}
+
 .character.selected {
     border-color: #2786a8;
     background: #d9f0f8;
+    box-shadow: 0 4px 0 #2786a8;
+    transform: translateY(-2px);
 }
 
 
@@ -135,21 +189,50 @@ canvas {
 
 #start-button,
 #restart-button {
-    padding: 12px 28px;
+    min-height: 48px;
+    padding: 13px 36px;
+
     border: none;
     background: #2786a8;
     color: white;
-    font-weight: bold;
+
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+
+    transition:
+        background 160ms ease,
+        transform 160ms ease,
+        box-shadow 160ms ease;
+}
+
+#start-button {
+    min-width: 190px;
+    box-shadow: 0 4px 0 #1c6682;
 }
 
 #start-button:hover,
 #restart-button:hover {
     background: #1c6682;
+    transform: translateY(-2px);
+}
+
+#start-button:active,
+#restart-button:active {
+    transform: translateY(2px);
+    box-shadow: none;
 }
 
 button:focus-visible {
     outline: 3px solid #202b33;
-    outline-offset: 3px;
+    outline-offset: 4px;
+}
+
+
+/* ---------- Game Over Screen ---------- */
+
+#game-over-screen {
+    background: rgba(234, 243, 247, 0.96);
 }
 
 
@@ -201,6 +284,32 @@ button:focus-visible {
         width: min(100%, 36.5625vh);
         max-height: 65vh;
     }
+
+    #start-screen {
+        gap: 24px;
+        padding: 20px 14px;
+    }
+
+    #start-screen h2 {
+        font-size: 1.55rem;
+    }
+
+    .character-selection {
+        gap: 12px;
+    }
+
+    .character {
+        padding: 15px 8px;
+    }
+
+    .character img {
+        width: 68px;
+        height: 68px;
+    }
+
+    #start-button {
+        width: min(100%, 220px);
+    }
 }
 
 
@@ -236,5 +345,46 @@ button:focus-visible {
 
     .game-footer {
         margin-top: 8px;
+    }
+
+    #start-screen {
+        gap: 14px;
+        padding: 12px;
+    }
+
+    #start-screen h2 {
+        font-size: 1.35rem;
+    }
+
+    .character-selection {
+        gap: 12px;
+    }
+
+    .character {
+        flex-direction: row;
+        max-width: 180px;
+        padding: 8px 12px;
+        gap: 10px;
+    }
+
+    .character img {
+        width: 48px;
+        height: 48px;
+    }
+
+    #start-button {
+        min-height: 42px;
+        padding: 9px 28px;
+    }
+}
+
+
+/* ---------- Reduced Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
     }
 }
