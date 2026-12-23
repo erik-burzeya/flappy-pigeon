@@ -1,4 +1,4 @@
-# Flappy-Pigeon
+# 🕊️ Flappy-Pigeon
 
 A small, mobile-friendly Flappy Bird-inspired browser game featuring two pixel-art pigeons.
 
