@@ -189,6 +189,21 @@ canvas.addEventListener("pointerdown", handlePointerInput);
 
 // 11. Rendering
 
+
+
+    
+function drawPlayer() {
+    // 1. Select the correct pigeon image
+    const pigeon = selectedSkin === 0
+        ? pigeonImages.pigeon1
+        : pigeonImages.pigeon2;
+    
+        // 2. Draw the pigeon
+    if (pigeon.complete && pigeon.naturalWidth > 0) {
+        ctx.drawImage(pigeon, player.x, player.y, player.width, player.height);
+    }
+}
+
 // 12. Game Loop
 
 // 13. UI & Event Handling
