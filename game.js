@@ -189,7 +189,40 @@ canvas.addEventListener("pointerdown", handlePointerInput);
 
 // 11. Rendering
 
+// Draw obstacles:
+function drawObstacles() {
+    ctx.fillStyle = "#397D42";
 
+    obstacles.forEach(obstacle => {
+
+        // Draw upper obstacle:
+        ctx.fillRect(
+            obstacle.x,
+            0,
+            obstacle.width,
+            obstacle.topHeight
+        );
+
+        // Draw lower obstacle:
+        ctx.fillRect(
+            obstacle.x,
+            obstacle.topHeight + GAME_CONFIG.obstacleGap,
+            obstacle.width,
+            canvas.height
+        );
+    });
+}
+
+// Render the game:
+function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#87CEEB";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    drawObstacles();
+    drawPlayer();
+}
 
     
 function drawPlayer() {
@@ -206,6 +239,121 @@ function drawPlayer() {
 
 // 12. Game Loop
 
+// Sequence
+let lastObstacleTime = 0;
+
+// Main game loop: Update, collision Detection, Render
+
+function gameLoop(timestamp) {
+
+    if (currentGameState === GAME_STATES.FLYING) {
+
+        updatePlayer();
+        updateObstacles();
+        updateScore();
+
+        // Create obstacles at regular intervals:
+        if (timestamp - lastObstacleTime > GAME_CONFIG.obstacleInterval) {
+            createObstacle();
+            lastObstacleTime = timestamp;
+        }
+
+        // Check for collisions:
+        if (checkCollision()) {
+            endGame();
+        }
+    }
+
+    render();
+
+    requestAnimationFrame(gameLoop);
+}
+
 // 13. UI & Event Handling
 
+// Start or restart the game:
+function startGame() {
+    score = 0;
+
+    player.y = canvas.height / 2;
+    player.velocityY = 0;
+
+    obstacles.length = 0;
+
+    lastObstacleTime = 0;
+
+    startScreen.hidden = true;
+    gameOverScreen.hidden = true;
+
+    currentGameState = GAME_STATES.FLYING;
+}
+
+// Handle character selection:
+document.querySelectorAll(".character").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        selectedSkin = Number(button.dataset.skin);
+
+        document.querySelectorAll(".character").forEach(character => {
+            character.classList.remove("selected");
+        });
+
+        button.classList.add("selected");
+    });
+});
+
+// End the current game:
+function endGame() {
+    currentGameState = GAME_STATES.GAME_OVER;
+
+    // Update best score:
+    if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem("flappyPigeonBest", bestScore);
+    }
+
+    // Update score displays:
+    scoreDisplay.textContent = score;
+    bestScoreDisplay.textContent = bestScore;
+
+    gameOverScreen.hidden = false;
+}
+
 // 14. Initialization
+
+// Wait for all images to load:
+function loadAssets() {
+    const images = Object.values(pigeonImages);
+
+    return Promise.all(
+        images.map(image => {
+            return new Promise((resolve, reject) => {
+                image.onload = resolve;
+                image.onerror = reject;
+            });
+        })
+    );
+}
+
+// Start and restart buttons:
+startButton.addEventListener("click", startGame);
+restartButton.addEventListener("click", startGame);
+
+// Initialize the game:
+async function initializeGame() {
+
+    try {
+        await loadAssets();
+
+        resizeCanvas();
+
+        requestAnimationFrame(gameLoop);
+
+    } catch (error) {
+        console.error("Failed to load game assets:", error);
+    }
+}
+
+// Start initialization:
+initializeGame();
