@@ -160,6 +160,33 @@ function updateScore() {
 }
 // 10. Input Handling
 
+// Required: Space bar, arrow keys, mouse click, touch
+
+// Handle keyboard input:
+function handleKeyboardInput(event) {
+    if (event.code === "Space" || event.code === "ArrowUp") {
+        event.preventDefault();
+
+        if (currentGameState === GAME_STATES.FLYING) {
+            flapPlayer();
+        }
+    }
+}
+
+// Listen for keyboard input:
+window.addEventListener("keydown", handleKeyboardInput);
+
+
+// Handle touch and mouse input:
+function handlePointerInput() {
+    if (currentGameState === GAME_STATES.FLYING) {
+        flapPlayer();
+    }
+}
+
+// Listen for pointer input:
+canvas.addEventListener("pointerdown", handlePointerInput);
+
 // 11. Rendering
 
 // 12. Game Loop
