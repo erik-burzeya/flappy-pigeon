@@ -60,6 +60,7 @@ const DIFFICULTIES = {
     easy: {
         obstacleSpeed: 1.5,
         obstacleGap: 220,
+        obstacleMinSpacing: 300,
         obstacleInterval: 2300,
         targetScore: 10,
         gravity: 0.105,
@@ -71,6 +72,7 @@ const DIFFICULTIES = {
     normal: {
         obstacleSpeed: 1.9,
         obstacleGap: 190,
+        obstacleMinSpacing: 220,
         obstacleInterval: 2000,
         targetScore: 20,
         gravity: 0.12,
@@ -82,6 +84,7 @@ const DIFFICULTIES = {
     hard: {
         obstacleSpeed: 2.2,
         obstacleGap: 170,
+        obstacleMinSpacing: 150,
         obstacleInterval: 1800,
         targetScore: 30,
         gravity: 0.14,
@@ -1171,6 +1174,7 @@ function startCelebration() {
 // 15. Game Loop
 
 let lastObstacleTime = 0;
+let hasSpawnedObstacle = false;
 
 function gameLoop(timestamp) {
 
@@ -1205,16 +1209,23 @@ function gameLoop(timestamp) {
             checkWinCondition();
         }
 
-        // Spawn obstacles only while gameplay is active.
+        // Keep the original first-obstacle delay. Later spawns use world-space
+        // clearance so the minimum gap does not depend on frame rate or speed.
+        const previousObstacle = obstacles[obstacles.length - 1];
+        const hasMinimumClearance = !hasSpawnedObstacle || !previousObstacle ||
+            previousObstacle.x + previousObstacle.width <=
+                GAME_WIDTH - activeDifficulty.obstacleMinSpacing;
+        const initialDelayElapsed = hasSpawnedObstacle ||
+            timestamp - lastObstacleTime > activeDifficulty.obstacleInterval;
+
         if (
             currentGameState === GAME_STATES.FLYING &&
-            timestamp - lastObstacleTime >
-                activeDifficulty.obstacleInterval
+            initialDelayElapsed &&
+            hasMinimumClearance
         ) {
 
             createObstacle();
-
-            lastObstacleTime = timestamp;
+            hasSpawnedObstacle = true;
         }
     }
 
@@ -1341,6 +1352,7 @@ function startGame() {
 
     // Clear obstacles.
     obstacles.length = 0;
+    hasSpawnedObstacle = false;
 
     // Clear fireworks.
     fireworkParticles.length = 0;
@@ -1439,6 +1451,7 @@ function returnToMainMenu() {
 
     // Clear game objects.
     obstacles.length = 0;
+    hasSpawnedObstacle = false;
     fireworkParticles.length = 0;
 
     // Reset timing.
