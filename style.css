@@ -8,6 +8,11 @@
 
 body {
     min-height: 100vh;
+    min-height: 100dvh;
+    padding: max(8px, env(safe-area-inset-top))
+        max(8px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
     font-family: Arial, sans-serif;
     background: #eaf3f7;
     color: #202b33;
@@ -55,9 +60,8 @@ button {
 
 .game-screen {
     position: relative;
-    width: min(100%, 42.1875vh);
+    width: min(100%, 42.1875dvh);
     aspect-ratio: 9 / 16;
-    max-height: 75vh;
     overflow: hidden;
     overscroll-behavior: contain;
     touch-action: none;
@@ -90,6 +94,8 @@ canvas {
     gap: 20px;
 
     padding: 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: rgba(234, 243, 247, 0.92);
 }
 
@@ -284,11 +290,6 @@ button:focus-visible {
         font-size: 1.6rem;
     }
 
-    .game-screen {
-        width: min(100%, 36.5625vh);
-        max-height: 65vh;
-    }
-
     #start-screen {
         gap: 24px;
         padding: 20px 14px;
@@ -315,11 +316,6 @@ button:focus-visible {
         width: min(100%, 220px);
     }
 
-    .character-preview {
-    width: 76px;
-    height: 76px;
-    image-rendering: pixelated;
-}
 }
 
 
@@ -332,13 +328,6 @@ button:focus-visible {
 
     .game-container {
         max-width: 750px;
-    }
-
-    .game-screen {
-        width: min(100%, 115.5556vh);
-        aspect-ratio: 16 / 9;
-        max-height: 65vh;
-        margin: 0 auto;
     }
 
     .game-header {
@@ -398,15 +387,6 @@ button:focus-visible {
         transition-duration: 0.01ms !important;
     }
 }
-
-/* ---------- Character Preview ---------- */
-
-.character-preview {
-    width: 76px;
-    height: 76px;
-    image-rendering: pixelated;
-}
-
 
 /* ---------- Game Controls ---------- */
 
@@ -542,9 +522,10 @@ button:focus-visible {
 
 .character-preview {
     display: block;
-    width: 64px;
-    height: 64px;
-    flex: 0 0 64px;
+    width: min(64px, 100%);
+    height: auto;
+    aspect-ratio: 1;
+    flex: 0 1 64px;
     image-rendering: pixelated;
 }
 

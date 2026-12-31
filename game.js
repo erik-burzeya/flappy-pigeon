@@ -28,6 +28,10 @@ const scoreDisplay = document.getElementById("final-score");
 const bestScoreDisplay = document.getElementById("best-score");
 const difficultySelect = document.getElementById("difficulty-select");
 
+// The game world stays fixed-size; CSS only changes how large it is shown.
+const GAME_WIDTH = 450;
+const GAME_HEIGHT = 800;
+
 
 // 2. Game Configuration
 
@@ -181,8 +185,17 @@ const ANIMATIONS = {
 // 5. Canvas Configuration
 
 function resizeCanvas() {
-    canvas.width = canvas.clientWidth;
-    canvas.height = canvas.clientHeight;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+    const backingWidth = Math.round(GAME_WIDTH * pixelRatio);
+    const backingHeight = Math.round(GAME_HEIGHT * pixelRatio);
+
+    if (canvas.width !== backingWidth || canvas.height !== backingHeight) {
+        canvas.width = backingWidth;
+        canvas.height = backingHeight;
+    }
+
+    // Keep all game drawing and physics in the same logical coordinates.
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 }
 
 resizeCanvas();
@@ -192,7 +205,7 @@ resizeCanvas();
 
 const player = {
     x: 80,
-    y: canvas.height / 2,
+    y: GAME_HEIGHT / 2,
     width: 48,
     height: 36,
     velocityY: 0
@@ -321,14 +334,14 @@ function createObstacle() {
 
     const maxHeight = Math.max(
         minHeight,
-        canvas.height - activeDifficulty.obstacleGap - 40
+        GAME_HEIGHT - activeDifficulty.obstacleGap - 40
     );
 
     const topHeight =
         Math.random() * (maxHeight - minHeight) + minHeight;
 
     obstacles.push({
-        x: canvas.width,
+        x: GAME_WIDTH,
         topHeight,
         width: 60,
         passed: false
@@ -355,7 +368,7 @@ function checkCollision() {
     // Screen boundaries.
     if (
         player.y < 0 ||
-        player.y + player.height > canvas.height
+        player.y + player.height > GAME_HEIGHT
     ) {
         return true;
     }
@@ -487,7 +500,7 @@ function drawBackground() {
         0,
         0,
         0,
-        canvas.height
+        GAME_HEIGHT
     );
 
     sky.addColorStop(0, "#75cbe8");
@@ -499,8 +512,8 @@ function drawBackground() {
     ctx.fillRect(
         0,
         0,
-        canvas.width,
-        canvas.height
+        GAME_WIDTH,
+        GAME_HEIGHT
     );
 
     // Sun.
@@ -512,7 +525,7 @@ function drawBackground() {
     ctx.beginPath();
 
     ctx.arc(
-        canvas.width - 42,
+        GAME_WIDTH - 42,
         48,
         19,
         0,
@@ -524,9 +537,9 @@ function drawBackground() {
     ctx.restore();
 
     // Clouds.
-    drawCloud(canvas.width * 0.12, canvas.height * 0.22, 0.72);
-    drawCloud(canvas.width * 0.67, canvas.height * 0.37, 0.62);
-    drawCloud(canvas.width * 0.22, canvas.height * 0.67, 0.48);
+    drawCloud(GAME_WIDTH * 0.12, GAME_HEIGHT * 0.22, 0.72);
+    drawCloud(GAME_WIDTH * 0.67, GAME_HEIGHT * 0.37, 0.62);
+    drawCloud(GAME_WIDTH * 0.22, GAME_HEIGHT * 0.67, 0.48);
 }
 
 
@@ -678,7 +691,7 @@ function drawObstacles() {
             obstacle.x,
             lowerPipeY,
             obstacle.width,
-            canvas.height - lowerPipeY,
+            GAME_HEIGHT - lowerPipeY,
             false
         );
     });
@@ -689,13 +702,13 @@ function drawObstacles() {
 
 function getSkylineLayout() {
 
-    const scale = canvas.height / duisburgSkyline.naturalHeight;
+    const scale = GAME_HEIGHT / duisburgSkyline.naturalHeight;
     const width = duisburgSkyline.naturalWidth * scale;
 
     return {
         width,
-        height: canvas.height,
-        maxOffset: Math.max(0, width - canvas.width)
+        height: GAME_HEIGHT,
+        maxOffset: Math.max(0, width - GAME_WIDTH)
     };
 }
 
@@ -738,7 +751,7 @@ function drawDuisburgBackground() {
         duisburgSkyline.naturalHeight === 0
     ) {
         ctx.fillStyle = "#000000";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
         return;
     }
 
@@ -813,6 +826,13 @@ function renderCharacterPreviews(timestamp) {
             ? ANIMATIONS.carysaurusIdle
             : ANIMATIONS.kangjungEat;
 
+        const previewScale = Math.min(
+            32 / animation.source.width,
+            32 / animation.source.height
+        );
+        const previewWidth = animation.source.width * previewScale;
+        const previewHeight = animation.source.height * previewScale;
+
         previewContext.clearRect(
             0,
             0,
@@ -823,10 +843,10 @@ function renderCharacterPreviews(timestamp) {
         drawSprite(
             previewContext,
             animation,
-            0,
-            0,
-            32,
-            32,
+            (32 - previewWidth) / 2,
+            (32 - previewHeight) / 2,
+            previewWidth,
+            previewHeight,
             timestamp
         );
     });
@@ -842,8 +862,8 @@ function render(timestamp) {
     ctx.clearRect(
         0,
         0,
-        canvas.width,
-        canvas.height
+        GAME_WIDTH,
+        GAME_HEIGHT
     );
 
     // Celebration has its own rendering scene.
@@ -891,12 +911,12 @@ function createFirework() {
 
     // Random explosion position.
     const centerX =
-        Math.random() * (canvas.width * 0.8) +
-        canvas.width * 0.1;
+        Math.random() * (GAME_WIDTH * 0.8) +
+        GAME_WIDTH * 0.1;
 
     const centerY =
-        Math.random() * (canvas.height * 0.45) +
-        canvas.height * 0.1;
+        Math.random() * (GAME_HEIGHT * 0.45) +
+        GAME_HEIGHT * 0.1;
 
     // Available colors.
     const colors = [
@@ -1044,7 +1064,7 @@ function updateCelebration(timestamp) {
 
 function getCelebrationPlayerX() {
 
-    const endX = Math.max(0, canvas.width - player.width);
+    const endX = Math.max(0, GAME_WIDTH - player.width);
     const duration = CELEBRATION_CONFIG.flightDuration;
 
     if (celebrationElapsed <= duration || endX === 0) {
@@ -1053,7 +1073,7 @@ function getCelebrationPlayerX() {
 
     const speed = endX / duration;
     const cycleDistance =
-        ((celebrationElapsed - duration) * speed) % canvas.width;
+        ((celebrationElapsed - duration) * speed) % GAME_WIDTH;
 
     // Re-enter from just outside the left edge after crossing the right edge.
     return -player.width + cycleDistance;
@@ -1073,14 +1093,14 @@ function drawCelebrationText() {
 
     let fontSize = Math.min(
         36,
-        canvas.width * 0.085
+        GAME_WIDTH * 0.085
     );
 
     // Keep text inside the canvas.
     ctx.font = `bold ${fontSize}px Arial`;
 
     while (
-        ctx.measureText(text).width > canvas.width * 0.9 &&
+        ctx.measureText(text).width > GAME_WIDTH * 0.9 &&
         fontSize > 12
     ) {
 
@@ -1096,8 +1116,8 @@ function drawCelebrationText() {
 
     ctx.fillText(
         text,
-        canvas.width / 2,
-        canvas.height * 0.18
+        GAME_WIDTH / 2,
+        GAME_HEIGHT * 0.18
     );
 
     ctx.restore();
@@ -1122,7 +1142,7 @@ function startCelebration() {
     player.x = 0;
 
     celebrationBaseY =
-        canvas.height / 2 - player.height / 2;
+        GAME_HEIGHT / 2 - player.height / 2;
 
     player.y = celebrationBaseY;
 
@@ -1312,10 +1332,10 @@ function startGame() {
     // Reset pigeon.
     player.x = Math.min(
         80,
-        Math.max(0, canvas.width - player.width)
+        Math.max(0, GAME_WIDTH - player.width)
     );
 
-    player.y = canvas.height / 2;
+    player.y = GAME_HEIGHT / 2;
 
     player.velocityY = 0;
 
@@ -1410,10 +1430,10 @@ function returnToMainMenu() {
     // Reset pigeon.
     player.x = Math.min(
         80,
-        Math.max(0, canvas.width - player.width)
+        Math.max(0, GAME_WIDTH - player.width)
     );
 
-    player.y = canvas.height / 2;
+    player.y = GAME_HEIGHT / 2;
 
     player.velocityY = 0;
 
@@ -1480,69 +1500,7 @@ function endGame() {
 // 17. Resize & Event Listeners
 
 function handleCanvasResize() {
-
-    const previousHeight = canvas.height;
-
     resizeCanvas();
-
-    const playerCenterRatio = previousHeight > 0
-        ? (player.y + player.height / 2) / previousHeight
-        : 0.5;
-
-    player.y =
-        playerCenterRatio * canvas.height -
-        player.height / 2;
-
-    if (currentGameState === GAME_STATES.CELEBRATION) {
-
-        player.x = getCelebrationPlayerX();
-
-    } else {
-
-        player.x = Math.max(
-            0,
-            Math.min(
-                player.x,
-                canvas.width - player.width
-            )
-        );
-    }
-
-    player.y = Math.max(
-        0,
-        Math.min(
-            player.y,
-            canvas.height - player.height
-        )
-    );
-
-    if (currentGameState === GAME_STATES.CELEBRATION) {
-
-        celebrationBaseY =
-            canvas.height / 2 - player.height / 2;
-    }
-
-    // Recalculate the offset limit after the canvas size changes.
-    if (
-        duisburgSkyline.complete &&
-        duisburgSkyline.naturalWidth > 0 &&
-        duisburgSkyline.naturalHeight > 0
-    ) {
-
-        skylineOffset = Math.min(
-            skylineOffset,
-            getSkylineLayout().maxOffset
-        );
-    }
-
-    // Avoid a large time step after resizing.
-    lastSkylineUpdate = null;
-
-    player.velocityY = 0;
-
-    obstacles.length = 0;
-
-    lastObstacleTime = performance.now();
 }
 
 window.addEventListener("resize", handleCanvasResize);
