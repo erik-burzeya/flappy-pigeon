@@ -20,6 +20,7 @@ const startButton = document.getElementById("start-button");
 const restartButton = document.getElementById("restart-button");
 const pauseButton = document.getElementById("pause-button");
 const escapeButton = document.getElementById("escape-button");
+const homeButton = document.getElementById("home-button");
 const resumeButton = document.getElementById("resume-button");
 const mainMenuButton = document.getElementById("main-menu-button");
 
@@ -30,13 +31,9 @@ const difficultySelect = document.getElementById("difficulty-select");
 
 // 2. Game Configuration
 
-const GAME_CONFIG = {
-    gravity: 0.12,
-    flapStrength: -3.8
-};
-
 const FIREWORK_CONFIG = {
     particleCount: 48,
+    maxParticles: 192,
     minSpeed: 90,
     maxSpeed: 250,
     gravity: 300,
@@ -57,24 +54,36 @@ const SKYLINE_CONFIG = {
 
 const DIFFICULTIES = {
     easy: {
-        obstacleSpeed: 1.6,
-        obstacleGap: 210,
+        obstacleSpeed: 1.5,
+        obstacleGap: 220,
         obstacleInterval: 2300,
-        targetScore: 10
+        targetScore: 10,
+        gravity: 0.105,
+        flapStrength: -3.4,
+        flightVariation: 0,
+        flightVariationFrequency: 0
     },
 
     normal: {
-        obstacleSpeed: 2,
-        obstacleGap: 180,
+        obstacleSpeed: 1.9,
+        obstacleGap: 190,
         obstacleInterval: 2000,
-        targetScore: 20
+        targetScore: 20,
+        gravity: 0.12,
+        flapStrength: -3.8,
+        flightVariation: 0.012,
+        flightVariationFrequency: 1.8
     },
 
     hard: {
-        obstacleSpeed: 2.5,
-        obstacleGap: 155,
-        obstacleInterval: 1500,
-        targetScore: 40
+        obstacleSpeed: 2.2,
+        obstacleGap: 170,
+        obstacleInterval: 1800,
+        targetScore: 30,
+        gravity: 0.14,
+        flapStrength: -4.05,
+        flightVariation: 0.025,
+        flightVariationFrequency: 2.5
     }
 };
 
@@ -111,17 +120,12 @@ let lastFireworkUpdate = null;
 let celebrationElapsed = 0;
 let celebrationBaseY = 0;
 let celebrationStartTime = null;
+let flightElapsed = 0;
+let lastFlightUpdate = null;
 
 // Skyline scrolling.
 let skylineOffset = 0;
 let lastSkylineUpdate = null;
-
-// Temporary skyline runtime diagnostics.
-const SKYLINE_DEBUG_VERSION = "skyline-gameplay-scroll-2026-12-31";
-let skylineDebugLastLog = 0;
-let skylineDebugDrawCalls = 0;
-let skylineDebugLastDraw = null;
-
 
 // 4. Asset Loading
 
@@ -194,13 +198,15 @@ const player = {
     velocityY: 0
 };
 
-function updatePlayer() {
-    player.velocityY += GAME_CONFIG.gravity;
+function updatePlayer(elapsed) {
+    player.velocityY += activeDifficulty.gravity +
+        Math.sin(elapsed * activeDifficulty.flightVariationFrequency) *
+            activeDifficulty.flightVariation;
     player.y += player.velocityY;
 }
 
 function flapPlayer() {
-    player.velocityY = GAME_CONFIG.flapStrength;
+    player.velocityY = activeDifficulty.flapStrength;
 }
 
 
@@ -429,7 +435,9 @@ function handleKeyboardInput(event) {
 
 window.addEventListener("keydown", handleKeyboardInput);
 
-function handlePointerInput() {
+function handlePointerInput(event) {
+
+    event.preventDefault();
 
     if (currentGameState === GAME_STATES.FLYING) {
         flapPlayer();
@@ -724,20 +732,11 @@ function updateSkyline(timestamp) {
 
 function drawDuisburgBackground() {
 
-    skylineDebugDrawCalls++;
-
     if (
         !duisburgSkyline.complete ||
         duisburgSkyline.naturalWidth === 0 ||
         duisburgSkyline.naturalHeight === 0
     ) {
-        skylineDebugLastDraw = {
-            loaded: false,
-            complete: duisburgSkyline.complete,
-            naturalWidth: duisburgSkyline.naturalWidth,
-            naturalHeight: duisburgSkyline.naturalHeight
-        };
-
         ctx.fillStyle = "#000000";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         return;
@@ -752,33 +751,6 @@ function drawDuisburgBackground() {
     );
 
     const imageX = -skylineOffset;
-    const transform = ctx.getTransform();
-
-    skylineDebugLastDraw = {
-        loaded: true,
-        imageWidth: duisburgSkyline.naturalWidth,
-        imageHeight: duisburgSkyline.naturalHeight,
-        canvasWidth: canvas.width,
-        canvasHeight: canvas.height,
-        scaledWidth: layout.width,
-        maxOffset: layout.maxOffset,
-        skylineOffset,
-        imageX,
-        progress: layout.maxOffset > 0
-            ? skylineOffset / layout.maxOffset
-            : 0,
-        state: currentGameState,
-        transform: [
-            transform.a,
-            transform.b,
-            transform.c,
-            transform.d,
-            transform.e,
-            transform.f
-        ],
-        globalAlpha: ctx.globalAlpha,
-        composite: ctx.globalCompositeOperation
-    };
 
     ctx.drawImage(
         duisburgSkyline,
@@ -885,8 +857,6 @@ function render(timestamp) {
 
         drawCelebrationText();
 
-        logSkylineRuntimeSample(timestamp);
-
         return;
     }
 
@@ -902,54 +872,22 @@ function render(timestamp) {
     }
 }
 
-function logSkylineRuntimeSample(timestamp) {
-
-    if (timestamp - skylineDebugLastLog < 500) {
-        return;
-    }
-
-    skylineDebugLastLog = timestamp;
-
-    let pixels = null;
-
-    try {
-        const left = ctx.getImageData(
-            Math.floor(canvas.width * 0.1),
-            Math.floor(canvas.height * 0.75),
-            1,
-            1
-        ).data;
-
-        const right = ctx.getImageData(
-            Math.floor(canvas.width * 0.9),
-            Math.floor(canvas.height * 0.75),
-            1,
-            1
-        ).data;
-
-        pixels = {
-            left: Array.from(left),
-            right: Array.from(right)
-        };
-    } catch (error) {
-        pixels = { readError: error.message };
-    }
-
-    console.info("[Skyline runtime sample]", {
-        rafTimestamp: timestamp,
-        state: currentGameState,
-        celebrationElapsed,
-        celebrationStartTime,
-        drawCalls: skylineDebugDrawCalls,
-        lastDraw: skylineDebugLastDraw,
-        pixelsAfterCompleteRender: pixels
-    });
-}
-
 
 // 13. Fireworks
 
 function createFirework() {
+
+    const availableParticles =
+        FIREWORK_CONFIG.maxParticles - fireworkParticles.length;
+
+    if (availableParticles <= 0) {
+        return;
+    }
+
+    const particleCount = Math.min(
+        FIREWORK_CONFIG.particleCount,
+        availableParticles
+    );
 
     // Random explosion position.
     const centerX =
@@ -976,7 +914,7 @@ function createFirework() {
     // Create individual particles.
     for (
         let i = 0;
-        i < FIREWORK_CONFIG.particleCount;
+        i < particleCount;
         i++
     ) {
 
@@ -1095,32 +1033,30 @@ function updateCelebration(timestamp) {
         (timestamp - celebrationStartTime) / 1000
     );
 
-    const progress = Math.min(
-        celebrationElapsed / CELEBRATION_CONFIG.flightDuration,
-        1
-    );
-
-    const startX = 0;
-    const endX = canvas.width - player.width;
-
-    // Move pigeon from left to right.
-    player.x = startX + (endX - startX) * progress;
-
-    // Slight vertical movement while flying.
-    if (progress < 1) {
-
-        player.y = celebrationBaseY +
-            Math.sin(
-                celebrationElapsed * CELEBRATION_CONFIG.bobSpeed
-            ) * CELEBRATION_CONFIG.verticalBob;
-
-    } else {
-
-        player.x = endX;
-        player.y = celebrationBaseY;
-    }
+    player.x = getCelebrationPlayerX();
+    player.y = celebrationBaseY +
+        Math.sin(
+            celebrationElapsed * CELEBRATION_CONFIG.bobSpeed
+        ) * CELEBRATION_CONFIG.verticalBob;
 
     player.velocityY = 0;
+}
+
+function getCelebrationPlayerX() {
+
+    const endX = Math.max(0, canvas.width - player.width);
+    const duration = CELEBRATION_CONFIG.flightDuration;
+
+    if (celebrationElapsed <= duration || endX === 0) {
+        return endX * Math.min(celebrationElapsed / duration, 1);
+    }
+
+    const speed = endX / duration;
+    const cycleDistance =
+        ((celebrationElapsed - duration) * speed) % canvas.width;
+
+    // Re-enter from just outside the left edge after crossing the right edge.
+    return -player.width + cycleDistance;
 }
 
 
@@ -1171,18 +1107,6 @@ function drawCelebrationText() {
 // Start celebration.
 
 function startCelebration() {
-
-    console.info("[Skyline celebration started]", {
-        version: SKYLINE_DEBUG_VERSION,
-        stateBefore: currentGameState,
-        canvasWidth: canvas.width,
-        canvasHeight: canvas.height,
-        imageComplete: duisburgSkyline.complete,
-        imageWidth: duisburgSkyline.naturalWidth,
-        imageHeight: duisburgSkyline.naturalHeight,
-        skylineOffset
-    });
-
     currentGameState = GAME_STATES.CELEBRATION;
 
     updateBestScore();
@@ -1236,7 +1160,17 @@ function gameLoop(timestamp) {
         // Scroll the skyline only during normal gameplay.
         updateSkyline(timestamp);
 
-        updatePlayer();
+        const flightDeltaTime = lastFlightUpdate === null
+            ? 0
+            : Math.min(
+                Math.max((timestamp - lastFlightUpdate) / 1000, 0),
+                0.05
+            );
+
+        flightElapsed += flightDeltaTime;
+        lastFlightUpdate = timestamp;
+
+        updatePlayer(flightElapsed);
 
         updateObstacles();
 
@@ -1305,10 +1239,23 @@ function gameLoop(timestamp) {
 
 function updateGameControls() {
 
-    if (gameControls) {
+    const isFlying = currentGameState === GAME_STATES.FLYING;
+    const isCelebrating = currentGameState === GAME_STATES.CELEBRATION;
 
-        gameControls.hidden =
-            currentGameState !== GAME_STATES.FLYING;
+    if (gameControls) {
+        gameControls.hidden = !isFlying && !isCelebrating;
+    }
+
+    if (pauseButton) {
+        pauseButton.hidden = !isFlying;
+    }
+
+    if (escapeButton) {
+        escapeButton.hidden = !isFlying;
+    }
+
+    if (homeButton) {
+        homeButton.hidden = !isCelebrating;
     }
 
     if (pauseScreen) {
@@ -1381,6 +1328,8 @@ function startGame() {
     // Reset celebration timing.
     celebrationElapsed = 0;
     celebrationStartTime = null;
+    flightElapsed = 0;
+    lastFlightUpdate = null;
 
     // Reset skyline to the beginning for the new game.
     skylineOffset = 0;
@@ -1444,6 +1393,7 @@ function resumeGame() {
 
     // Wait a full obstacle interval before spawning the next obstacle.
     lastObstacleTime = now;
+    lastFlightUpdate = null;
 
     currentGameState = GAME_STATES.FLYING;
 
@@ -1477,6 +1427,8 @@ function returnToMainMenu() {
 
     celebrationElapsed = 0;
     celebrationStartTime = null;
+    flightElapsed = 0;
+    lastFlightUpdate = null;
 
     lastFireworkUpdate = null;
     lastFireworkTime = 0;
@@ -1543,13 +1495,7 @@ function handleCanvasResize() {
 
     if (currentGameState === GAME_STATES.CELEBRATION) {
 
-        const progress = Math.min(
-            celebrationElapsed / CELEBRATION_CONFIG.flightDuration,
-            1
-        );
-
-        player.x =
-            (canvas.width - player.width) * progress;
+        player.x = getCelebrationPlayerX();
 
     } else {
 
@@ -1665,6 +1611,15 @@ if (mainMenuButton) {
     mainMenuButton.addEventListener("click", returnToMainMenu);
 }
 
+if (homeButton) {
+
+    homeButton.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        returnToMainMenu();
+    });
+}
+
 
 // 18. Initialization
 
@@ -1734,17 +1689,6 @@ async function initializeGame() {
         await loadAssets();
 
         resizeCanvas();
-
-        console.info("[Skyline diagnostic active]", {
-            version: SKYLINE_DEBUG_VERSION,
-            script: [...document.scripts]
-                .find(script => script.src.includes("game.js"))?.src,
-            imageComplete: duisburgSkyline.complete,
-            imageWidth: duisburgSkyline.naturalWidth,
-            imageHeight: duisburgSkyline.naturalHeight,
-            canvasWidth: canvas.width,
-            canvasHeight: canvas.height
-        });
 
         updateGameControls();
 
