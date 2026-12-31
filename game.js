@@ -8,6 +8,7 @@
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
+
 const currentScoreDisplay = document.getElementById("current-score");
 
 const startScreen = document.getElementById("start-screen");
@@ -34,23 +35,41 @@ const GAME_CONFIG = {
     flapStrength: -3.8
 };
 
+const FIREWORK_CONFIG = {
+    particleCount: 48,
+    minSpeed: 90,
+    maxSpeed: 250,
+    gravity: 300,
+    particleLifetime: 1.4,
+    interval: 650
+};
+
+const CELEBRATION_CONFIG = {
+    flightDuration: 5,
+    verticalBob: 8,
+    bobSpeed: 3
+};
+
 const DIFFICULTIES = {
     easy: {
         obstacleSpeed: 1.6,
         obstacleGap: 210,
-        obstacleInterval: 2300
+        obstacleInterval: 2300,
+        targetScore: 10
     },
 
     normal: {
         obstacleSpeed: 2,
         obstacleGap: 180,
-        obstacleInterval: 2000
+        obstacleInterval: 2000,
+        targetScore: 20
     },
 
     hard: {
         obstacleSpeed: 2.5,
         obstacleGap: 155,
-        obstacleInterval: 1500
+        obstacleInterval: 1500,
+        targetScore: 40
     }
 };
 
@@ -64,7 +83,8 @@ const GAME_STATES = {
     START: "start",
     FLYING: "flying",
     PAUSED: "paused",
-    GAME_OVER: "gameOver"
+    GAME_OVER: "gameOver",
+    CELEBRATION: "celebration"
 };
 
 let currentGameState = GAME_STATES.START;
@@ -73,9 +93,19 @@ let score = 0;
 let bestScore = Number(localStorage.getItem("flappyPigeonBest")) || 0;
 let selectedSkin = 0;
 
-// Freeze animation time while paused.
+// Pause timing.
 let pauseStartedAt = null;
 let totalPausedDuration = 0;
+
+// Fireworks.
+const fireworkParticles = [];
+let lastFireworkTime = 0;
+let lastFireworkUpdate = null;
+
+// Celebration flight.
+let celebrationElapsed = 0;
+let celebrationBaseY = 0;
+let lastCelebrationUpdate = null;
 
 
 // 4. Asset Loading
@@ -95,11 +125,14 @@ spriteSheets.kangjungEat.src =
 spriteSheets.kangjungFly.src =
     "assets/sprites/by_kangjung/pigeon_fiy-Sheet.png";
 
+// Duisburg skyline.
+const duisburgSkyline = new Image();
+
+duisburgSkyline.src =
+    "assets/sprites/by_unsplash/Duisburg_Skyline.png";
+
 
 // Every source frame is 32 x 32 pixels.
-// Carysaurus has transparent margins, which are cropped.
-// Kangjung's final fly frame is excluded because it creates
-// a noticeable jump when the animation loops.
 
 const ANIMATIONS = {
     carysaurusIdle: {
@@ -159,7 +192,11 @@ function flapPlayer() {
 // 7. Animation Logic
 
 function getAnimationTimestamp(timestamp) {
-    if (currentGameState === GAME_STATES.PAUSED && pauseStartedAt !== null) {
+
+    if (
+        currentGameState === GAME_STATES.PAUSED &&
+        pauseStartedAt !== null
+    ) {
         return pauseStartedAt - totalPausedDuration;
     }
 
@@ -167,15 +204,26 @@ function getAnimationTimestamp(timestamp) {
 }
 
 function getCurrentFrame(timestamp, animation) {
+
     const framePosition =
-        Math.floor(timestamp / animation.frameDuration) % animation.frameCount;
+        Math.floor(timestamp / animation.frameDuration) %
+        animation.frameCount;
 
     return animation.frameIndices
         ? animation.frameIndices[framePosition]
         : framePosition;
 }
 
-function drawSprite(context, animation, x, y, width, height, timestamp) {
+function drawSprite(
+    context,
+    animation,
+    x,
+    y,
+    width,
+    height,
+    timestamp
+) {
+
     const image = animation.image;
 
     if (!image.complete || image.naturalWidth === 0) {
@@ -193,7 +241,6 @@ function drawSprite(context, animation, x, y, width, height, timestamp) {
         return;
     }
 
-    // Keep pixel-art edges sharp.
     context.save();
     context.imageSmoothingEnabled = false;
 
@@ -213,13 +260,15 @@ function drawSprite(context, animation, x, y, width, height, timestamp) {
 }
 
 function getPlayerAnimation() {
+
     if (selectedSkin === 0) {
         return ANIMATIONS.carysaurusIdle;
     }
 
     if (
         currentGameState === GAME_STATES.FLYING ||
-        currentGameState === GAME_STATES.PAUSED
+        currentGameState === GAME_STATES.PAUSED ||
+        currentGameState === GAME_STATES.CELEBRATION
     ) {
         return ANIMATIONS.kangjungFly;
     }
@@ -228,6 +277,7 @@ function getPlayerAnimation() {
 }
 
 function drawPlayer(timestamp) {
+
     drawSprite(
         ctx,
         getPlayerAnimation(),
@@ -245,6 +295,7 @@ function drawPlayer(timestamp) {
 const obstacles = [];
 
 function createObstacle() {
+
     const minHeight = 40;
 
     const maxHeight = Math.max(
@@ -264,7 +315,9 @@ function createObstacle() {
 }
 
 function updateObstacles() {
+
     for (let i = obstacles.length - 1; i >= 0; i--) {
+
         obstacles[i].x -= activeDifficulty.obstacleSpeed;
 
         if (obstacles[i].x + obstacles[i].width < 0) {
@@ -277,13 +330,18 @@ function updateObstacles() {
 // 9. Collision Detection
 
 function checkCollision() {
+
     // Screen boundaries.
-    if (player.y < 0 || player.y + player.height > canvas.height) {
+    if (
+        player.y < 0 ||
+        player.y + player.height > canvas.height
+    ) {
         return true;
     }
 
     // Obstacle collisions.
     for (const obstacle of obstacles) {
+
         const horizontalCollision =
             player.x + player.width > obstacle.x &&
             player.x < obstacle.x + obstacle.width;
@@ -305,10 +363,16 @@ function checkCollision() {
 // 10. Scoring System
 
 function updateScore() {
+
     for (const obstacle of obstacles) {
-        if (!obstacle.passed && obstacle.x + obstacle.width < player.x) {
+
+        if (
+            !obstacle.passed &&
+            obstacle.x + obstacle.width < player.x
+        ) {
             score++;
             obstacle.passed = true;
+
             currentScoreDisplay.textContent = score;
         }
     }
@@ -318,7 +382,9 @@ function updateScore() {
 // 11. Input Handling
 
 function handleKeyboardInput(event) {
+
     if (event.code === "Escape") {
+
         event.preventDefault();
 
         if (currentGameState === GAME_STATES.FLYING) {
@@ -330,10 +396,17 @@ function handleKeyboardInput(event) {
         return;
     }
 
-    if (event.code === "Space" || event.code === "ArrowUp") {
+    if (
+        event.code === "Space" ||
+        event.code === "ArrowUp"
+    ) {
+
         event.preventDefault();
 
-        if (!event.repeat && currentGameState === GAME_STATES.FLYING) {
+        if (
+            !event.repeat &&
+            currentGameState === GAME_STATES.FLYING
+        ) {
             flapPlayer();
         }
     }
@@ -342,6 +415,7 @@ function handleKeyboardInput(event) {
 window.addEventListener("keydown", handleKeyboardInput);
 
 function handlePointerInput() {
+
     if (currentGameState === GAME_STATES.FLYING) {
         flapPlayer();
     }
@@ -353,29 +427,58 @@ canvas.addEventListener("pointerdown", handlePointerInput);
 // 12. Rendering
 
 function drawCloud(x, y, scale) {
+
     ctx.save();
 
     ctx.globalAlpha = 0.58;
     ctx.fillStyle = "#ffffff";
 
     ctx.beginPath();
+
     ctx.arc(x, y, 13 * scale, 0, Math.PI * 2);
-    ctx.arc(x + 15 * scale, y - 7 * scale, 17 * scale, 0, Math.PI * 2);
-    ctx.arc(x + 34 * scale, y, 13 * scale, 0, Math.PI * 2);
+
+    ctx.arc(
+        x + 15 * scale,
+        y - 7 * scale,
+        17 * scale,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.arc(
+        x + 34 * scale,
+        y,
+        13 * scale,
+        0,
+        Math.PI * 2
+    );
+
     ctx.fill();
 
     ctx.restore();
 }
 
 function drawBackground() {
-    const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+
+    const sky = ctx.createLinearGradient(
+        0,
+        0,
+        0,
+        canvas.height
+    );
 
     sky.addColorStop(0, "#75cbe8");
     sky.addColorStop(0.68, "#b8e9f4");
     sky.addColorStop(1, "#e4f5ed");
 
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
 
     // Sun.
     ctx.save();
@@ -384,7 +487,15 @@ function drawBackground() {
     ctx.fillStyle = "#fff1b8";
 
     ctx.beginPath();
-    ctx.arc(canvas.width - 42, 48, 19, 0, Math.PI * 2);
+
+    ctx.arc(
+        canvas.width - 42,
+        48,
+        19,
+        0,
+        Math.PI * 2
+    );
+
     ctx.fill();
 
     ctx.restore();
@@ -398,17 +509,37 @@ function drawBackground() {
 
 // Draw a single pipe segment.
 
-function drawPipeSegment(x, y, width, height, capAtBottom) {
+function drawPipeSegment(
+    x,
+    y,
+    width,
+    height,
+    capAtBottom
+) {
+
     if (height <= 0) {
         return;
     }
 
     const capHeight = Math.min(20, height);
-    const bodyY = capAtBottom ? y : y + capHeight;
-    const bodyHeight = Math.max(0, height - capHeight);
+
+    const bodyY = capAtBottom
+        ? y
+        : y + capHeight;
+
+    const bodyHeight = Math.max(
+        0,
+        height - capHeight
+    );
 
     if (bodyHeight > 0) {
-        const bodyGradient = ctx.createLinearGradient(x, 0, x + width, 0);
+
+        const bodyGradient = ctx.createLinearGradient(
+            x,
+            0,
+            x + width,
+            0
+        );
 
         bodyGradient.addColorStop(0, "#176c43");
         bodyGradient.addColorStop(0.18, "#45b96a");
@@ -417,15 +548,33 @@ function drawPipeSegment(x, y, width, height, capAtBottom) {
         bodyGradient.addColorStop(1, "#145d3b");
 
         ctx.fillStyle = bodyGradient;
-        ctx.fillRect(x, bodyY, width, bodyHeight);
+
+        ctx.fillRect(
+            x,
+            bodyY,
+            width,
+            bodyHeight
+        );
 
         // Highlights.
         ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
-        ctx.fillRect(x + 7, bodyY + 2, 4, Math.max(0, bodyHeight - 4));
+
+        ctx.fillRect(
+            x + 7,
+            bodyY + 2,
+            4,
+            Math.max(0, bodyHeight - 4)
+        );
 
         // Shadows.
         ctx.fillStyle = "rgba(0, 0, 0, 0.13)";
-        ctx.fillRect(x + width - 8, bodyY + 2, 5, Math.max(0, bodyHeight - 4));
+
+        ctx.fillRect(
+            x + width - 8,
+            bodyY + 2,
+            5,
+            Math.max(0, bodyHeight - 4)
+        );
 
         ctx.strokeStyle = "#155b3a";
         ctx.lineWidth = 3;
@@ -439,9 +588,16 @@ function drawPipeSegment(x, y, width, height, capAtBottom) {
     }
 
     // Pipe cap.
-    const capY = capAtBottom ? y + height - capHeight : y;
+    const capY = capAtBottom
+        ? y + height - capHeight
+        : y;
 
-    const capGradient = ctx.createLinearGradient(x, 0, x + width, 0);
+    const capGradient = ctx.createLinearGradient(
+        x,
+        0,
+        x + width,
+        0
+    );
 
     capGradient.addColorStop(0, "#1c7547");
     capGradient.addColorStop(0.2, "#55c875");
@@ -450,7 +606,13 @@ function drawPipeSegment(x, y, width, height, capAtBottom) {
     capGradient.addColorStop(1, "#17633e");
 
     ctx.fillStyle = capGradient;
-    ctx.fillRect(x, capY, width, capHeight);
+
+    ctx.fillRect(
+        x,
+        capY,
+        width,
+        capHeight
+    );
 
     ctx.strokeStyle = "#124f34";
     ctx.lineWidth = 3;
@@ -463,11 +625,19 @@ function drawPipeSegment(x, y, width, height, capAtBottom) {
     );
 
     ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
-    ctx.fillRect(x + 6, capY + 4, width - 12, 3);
+
+    ctx.fillRect(
+        x + 6,
+        capY + 4,
+        width - 12,
+        3
+    );
 }
 
 function drawObstacles() {
+
     obstacles.forEach(obstacle => {
+
         const lowerPipeY =
             obstacle.topHeight + activeDifficulty.obstacleGap;
 
@@ -492,18 +662,79 @@ function drawObstacles() {
 }
 
 
+// Duisburg background.
+
+function drawDuisburgBackground() {
+
+    if (
+        !duisburgSkyline.complete ||
+        duisburgSkyline.naturalWidth === 0
+    ) {
+        drawBackground();
+        return;
+    }
+
+    // Scale image to cover the canvas.
+    const scale = Math.max(
+        canvas.width / duisburgSkyline.naturalWidth,
+        canvas.height / duisburgSkyline.naturalHeight
+    );
+
+    const imageWidth =
+        duisburgSkyline.naturalWidth * scale;
+
+    const imageHeight =
+        duisburgSkyline.naturalHeight * scale;
+
+    // Center image.
+    const imageX =
+        (canvas.width - imageWidth) / 2;
+
+    const imageY =
+        (canvas.height - imageHeight) / 2;
+
+    ctx.drawImage(
+        duisburgSkyline,
+        imageX,
+        imageY,
+        imageWidth,
+        imageHeight
+    );
+
+    // Slight dark overlay for better text contrast.
+    ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+}
+
+
 // Character previews.
 
 function setupCharacterPreviews() {
+
     document.querySelectorAll(".character").forEach(button => {
-        let preview = button.querySelector("canvas.character-preview");
+
+        let preview = button.querySelector(
+            "canvas.character-preview"
+        );
 
         if (!preview) {
+
             const oldImage = button.querySelector("img");
 
             preview = document.createElement("canvas");
+
             preview.className = "character-preview";
-            preview.setAttribute("aria-hidden", "true");
+
+            preview.setAttribute(
+                "aria-hidden",
+                "true"
+            );
 
             if (oldImage) {
                 oldImage.replaceWith(preview);
@@ -518,21 +749,31 @@ function setupCharacterPreviews() {
 }
 
 function renderCharacterPreviews(timestamp) {
+
     document.querySelectorAll(".character").forEach(button => {
-        const preview = button.querySelector("canvas.character-preview");
+
+        const preview = button.querySelector(
+            "canvas.character-preview"
+        );
 
         if (!preview) {
             return;
         }
 
         const previewContext = preview.getContext("2d");
+
         const skin = Number(button.dataset.skin);
 
         const animation = skin === 0
             ? ANIMATIONS.carysaurusIdle
             : ANIMATIONS.kangjungEat;
 
-        previewContext.clearRect(0, 0, 32, 32);
+        previewContext.clearRect(
+            0,
+            0,
+            32,
+            32
+        );
 
         drawSprite(
             previewContext,
@@ -546,13 +787,40 @@ function renderCharacterPreviews(timestamp) {
     });
 }
 
+
+// Render the game.
+
 function render(timestamp) {
-    const animationTimestamp = getAnimationTimestamp(timestamp);
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const animationTimestamp =
+        getAnimationTimestamp(timestamp);
 
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    // Celebration has its own rendering scene.
+    if (currentGameState === GAME_STATES.CELEBRATION) {
+
+        drawDuisburgBackground();
+
+        drawFireworks();
+
+        drawPlayer(animationTimestamp);
+
+        drawCelebrationText();
+
+        return;
+    }
+
+    // Normal gameplay.
     drawBackground();
+
     drawObstacles();
+
     drawPlayer(animationTimestamp);
 
     if (!startScreen.hidden) {
@@ -561,53 +829,410 @@ function render(timestamp) {
 }
 
 
-// 13. Game Loop
+// 13. Fireworks
+
+function createFirework() {
+
+    // Random explosion position.
+    const centerX =
+        Math.random() * (canvas.width * 0.8) +
+        canvas.width * 0.1;
+
+    const centerY =
+        Math.random() * (canvas.height * 0.45) +
+        canvas.height * 0.1;
+
+    // Available colors.
+    const colors = [
+        "#ffd166",
+        "#ff6b6b",
+        "#7bdff2",
+        "#cdb4db",
+        "#ffffff"
+    ];
+
+    const color = colors[
+        Math.floor(Math.random() * colors.length)
+    ];
+
+    // Create individual particles.
+    for (
+        let i = 0;
+        i < FIREWORK_CONFIG.particleCount;
+        i++
+    ) {
+
+        const angle =
+            Math.random() * Math.PI * 2;
+
+        const speed =
+            FIREWORK_CONFIG.minSpeed +
+            Math.random() * (
+                FIREWORK_CONFIG.maxSpeed -
+                FIREWORK_CONFIG.minSpeed
+            );
+
+        const lifetime =
+            FIREWORK_CONFIG.particleLifetime *
+            (0.75 + Math.random() * 0.5);
+
+        fireworkParticles.push({
+
+            x: centerX,
+            y: centerY,
+
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+
+            life: lifetime,
+            maxLife: lifetime,
+
+            radius: 1.5 + Math.random() * 1.5,
+
+            color: color
+        });
+    }
+}
+
+
+// Update firework particles.
+
+function updateFireworks(deltaTime) {
+
+    for (
+        let i = fireworkParticles.length - 1;
+        i >= 0;
+        i--
+    ) {
+
+        const particle = fireworkParticles[i];
+
+        // Apply gravity.
+        particle.vy +=
+            FIREWORK_CONFIG.gravity * deltaTime;
+
+        // Update position.
+        particle.x += particle.vx * deltaTime;
+        particle.y += particle.vy * deltaTime;
+
+        // Reduce remaining lifetime.
+        particle.life -= deltaTime;
+
+        // Remove expired particles.
+        if (particle.life <= 0) {
+
+            fireworkParticles.splice(i, 1);
+        }
+    }
+}
+
+
+// Draw firework particles.
+
+function drawFireworks() {
+
+    ctx.save();
+
+    ctx.globalCompositeOperation = "lighter";
+
+    for (const particle of fireworkParticles) {
+
+        const opacity = Math.max(
+            0,
+            particle.life / particle.maxLife
+        );
+
+        ctx.globalAlpha = opacity;
+
+        ctx.fillStyle = particle.color;
+
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = particle.color;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            particle.x,
+            particle.y,
+            particle.radius,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+    }
+
+    ctx.restore();
+}
+
+
+// 14. Celebration
+
+function updateCelebration(deltaTime) {
+
+    // Increase elapsed flight time.
+    celebrationElapsed += deltaTime;
+
+    // Calculate flight progress between 0 and 1.
+    const progress = Math.min(
+        celebrationElapsed / CELEBRATION_CONFIG.flightDuration,
+        1
+    );
+
+    // Start and destination positions.
+    const startX = 0;
+    const endX = canvas.width - player.width;
+
+    // Move pigeon from left to right.
+    player.x = startX + (endX - startX) * progress;
+
+    // Slight vertical movement while flying.
+    if (progress < 1) {
+
+        player.y = celebrationBaseY +
+            Math.sin(
+                celebrationElapsed *
+                CELEBRATION_CONFIG.bobSpeed
+            ) * CELEBRATION_CONFIG.verticalBob;
+
+    } else {
+
+        // Stop pigeon at the right edge.
+        player.x = endX;
+        player.y = celebrationBaseY;
+    }
+
+    player.velocityY = 0;
+}
+
+
+// Draw New Year text.
+
+function drawCelebrationText() {
+
+    const text = "HAPPY NEW YEAR 2027!";
+
+    ctx.save();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    let fontSize = Math.min(
+        36,
+        canvas.width * 0.085
+    );
+
+    // Keep text inside the canvas.
+    ctx.font = `bold ${fontSize}px Arial`;
+
+    while (
+        ctx.measureText(text).width > canvas.width * 0.9 &&
+        fontSize > 12
+    ) {
+
+        fontSize -= 1;
+
+        ctx.font = `bold ${fontSize}px Arial`;
+    }
+
+    ctx.fillStyle = "#ffffff";
+
+    ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+    ctx.shadowBlur = 8;
+
+    ctx.fillText(
+        text,
+        canvas.width / 2,
+        canvas.height * 0.18
+    );
+
+    ctx.restore();
+}
+
+
+// Start celebration.
+
+function startCelebration() {
+
+    currentGameState = GAME_STATES.CELEBRATION;
+
+    updateBestScore();
+
+    currentScoreDisplay.hidden = true;
+
+    gameOverScreen.hidden = true;
+
+    // Remove all remaining obstacles.
+    obstacles.length = 0;
+
+    // Reset pigeon position.
+    player.x = 0;
+
+    celebrationBaseY =
+        canvas.height / 2 - player.height / 2;
+
+    player.y = celebrationBaseY;
+
+    player.velocityY = 0;
+
+    // Reset celebration timing.
+    celebrationElapsed = 0;
+    lastCelebrationUpdate = null;
+
+    // Reset fireworks.
+    fireworkParticles.length = 0;
+
+    lastFireworkTime = performance.now();
+
+    lastFireworkUpdate = null;
+
+    // Start first explosion immediately.
+    createFirework();
+
+    pauseStartedAt = null;
+
+    updateGameControls();
+}
+
+
+// 15. Game Loop
 
 let lastObstacleTime = 0;
 
 function gameLoop(timestamp) {
+
+    // Normal gameplay.
     if (currentGameState === GAME_STATES.FLYING) {
+
         updatePlayer();
+
         updateObstacles();
+
         updateScore();
 
-        // Spawn obstacles according to the selected difficulty.
-        if (
-            timestamp - lastObstacleTime >
-            activeDifficulty.obstacleInterval
-        ) {
-            createObstacle();
-            lastObstacleTime = timestamp;
+        if (checkCollision()) {
+
+            endGame();
+
+        } else {
+
+            checkWinCondition();
         }
 
-        if (checkCollision()) {
-            endGame();
+        // Spawn obstacles only while gameplay is active.
+        if (
+            currentGameState === GAME_STATES.FLYING &&
+            timestamp - lastObstacleTime >
+                activeDifficulty.obstacleInterval
+        ) {
+
+            createObstacle();
+
+            lastObstacleTime = timestamp;
         }
     }
 
-    // Rendering continues during pause, but gameplay does not.
+
+    // Celebration sequence.
+    if (currentGameState === GAME_STATES.CELEBRATION) {
+
+        // Initialize animation timing.
+        if (lastCelebrationUpdate === null) {
+
+            lastCelebrationUpdate = timestamp;
+        }
+
+        // Calculate elapsed time in seconds.
+        const deltaTime = Math.min(
+            Math.max(
+                0,
+                (timestamp - lastCelebrationUpdate) / 1000
+            ),
+            0.05
+        );
+
+        lastCelebrationUpdate = timestamp;
+
+        // Move pigeon.
+        updateCelebration(deltaTime);
+
+        // Update fireworks.
+        updateFireworks(deltaTime);
+
+        // Create new explosions periodically.
+        if (
+            timestamp - lastFireworkTime >=
+            FIREWORK_CONFIG.interval
+        ) {
+
+            createFirework();
+
+            lastFireworkTime = timestamp;
+        }
+    }
+
+
+    // Render current scene.
     render(timestamp);
 
     requestAnimationFrame(gameLoop);
 }
 
 
-// 14. Game State & UI Controls
+// 16. Game State & UI Controls
 
 function updateGameControls() {
+
     if (gameControls) {
-        gameControls.hidden = currentGameState !== GAME_STATES.FLYING;
+
+        gameControls.hidden =
+            currentGameState !== GAME_STATES.FLYING;
     }
 
     if (pauseScreen) {
-        pauseScreen.hidden = currentGameState !== GAME_STATES.PAUSED;
+
+        pauseScreen.hidden =
+            currentGameState !== GAME_STATES.PAUSED;
     }
 }
 
+
+// Update high score.
+
+function updateBestScore() {
+
+    if (score > bestScore) {
+
+        bestScore = score;
+
+        localStorage.setItem(
+            "flappyPigeonBest",
+            bestScore
+        );
+    }
+}
+
+
+// Check win condition.
+
+function checkWinCondition() {
+
+    if (score >= activeDifficulty.targetScore) {
+
+        startCelebration();
+    }
+}
+
+
+// Start a new game.
+
 function startGame() {
-    selectedDifficulty = difficultySelect?.value || selectedDifficulty;
+
+    selectedDifficulty =
+        difficultySelect?.value || selectedDifficulty;
 
     if (!DIFFICULTIES[selectedDifficulty]) {
+
         selectedDifficulty = "normal";
     }
 
@@ -615,19 +1240,41 @@ function startGame() {
 
     score = 0;
 
+    // Reset pigeon.
+    player.x = Math.min(
+        80,
+        Math.max(0, canvas.width - player.width)
+    );
+
     player.y = canvas.height / 2;
+
     player.velocityY = 0;
 
+    // Clear obstacles.
     obstacles.length = 0;
 
+    // Clear fireworks.
+    fireworkParticles.length = 0;
+
+    // Reset celebration.
+    celebrationElapsed = 0;
+    lastCelebrationUpdate = null;
+
+    lastFireworkUpdate = null;
+    lastFireworkTime = 0;
+
+    // Reset pause timing.
     pauseStartedAt = null;
     totalPausedDuration = 0;
+
     lastObstacleTime = performance.now();
 
+    // Update screens.
     startScreen.hidden = true;
     gameOverScreen.hidden = true;
 
     currentScoreDisplay.textContent = score;
+
     currentScoreDisplay.hidden = false;
 
     currentGameState = GAME_STATES.FLYING;
@@ -635,7 +1282,11 @@ function startGame() {
     updateGameControls();
 }
 
+
+// Pause game.
+
 function pauseGame() {
+
     if (currentGameState !== GAME_STATES.FLYING) {
         return;
     }
@@ -647,7 +1298,11 @@ function pauseGame() {
     updateGameControls();
 }
 
+
+// Resume game.
+
 function resumeGame() {
+
     if (currentGameState !== GAME_STATES.PAUSED) {
         return;
     }
@@ -655,6 +1310,7 @@ function resumeGame() {
     const now = performance.now();
 
     totalPausedDuration += now - pauseStartedAt;
+
     pauseStartedAt = null;
 
     // Wait a full obstacle interval before spawning the next obstacle.
@@ -666,19 +1322,36 @@ function resumeGame() {
 }
 
 
-// Reset the current run only after selecting Main Menu.
-// The high score, selected pigeon and selected difficulty remain unchanged.
+// Return to main menu.
 
 function returnToMainMenu() {
+
     score = 0;
 
+    // Reset pigeon.
+    player.x = Math.min(
+        80,
+        Math.max(0, canvas.width - player.width)
+    );
+
     player.y = canvas.height / 2;
+
     player.velocityY = 0;
 
+    // Clear game objects.
     obstacles.length = 0;
+    fireworkParticles.length = 0;
 
+    // Reset timing.
     pauseStartedAt = null;
     totalPausedDuration = 0;
+
+    celebrationElapsed = 0;
+    lastCelebrationUpdate = null;
+
+    lastFireworkUpdate = null;
+    lastFireworkTime = 0;
+
     lastObstacleTime = 0;
 
     currentGameState = GAME_STATES.START;
@@ -689,6 +1362,7 @@ function returnToMainMenu() {
     gameOverScreen.hidden = true;
 
     if (difficultySelect) {
+
         difficultySelect.value = selectedDifficulty;
     }
 
@@ -696,19 +1370,20 @@ function returnToMainMenu() {
 }
 
 
+// End game after collision.
+
 function endGame() {
+
     currentGameState = GAME_STATES.GAME_OVER;
 
-    if (score > bestScore) {
-        bestScore = score;
-
-        localStorage.setItem("flappyPigeonBest", bestScore);
-    }
+    updateBestScore();
 
     scoreDisplay.textContent = score;
+
     bestScoreDisplay.textContent = bestScore;
 
     currentScoreDisplay.hidden = true;
+
     gameOverScreen.hidden = false;
 
     pauseStartedAt = null;
@@ -717,9 +1392,10 @@ function endGame() {
 }
 
 
-// 15. Resize & Event Listeners
+// 17. Resize & Event Listeners
 
 function handleCanvasResize() {
+
     const previousHeight = canvas.height;
 
     resizeCanvas();
@@ -729,21 +1405,49 @@ function handleCanvasResize() {
         : 0.5;
 
     player.y =
-        playerCenterRatio * canvas.height - player.height / 2;
+        playerCenterRatio * canvas.height -
+        player.height / 2;
 
-    player.x = Math.max(
-        0,
-        Math.min(player.x, canvas.width - player.width)
-    );
+    if (currentGameState === GAME_STATES.CELEBRATION) {
+
+        const progress = Math.min(
+            celebrationElapsed /
+                CELEBRATION_CONFIG.flightDuration,
+            1
+        );
+
+        player.x =
+            (canvas.width - player.width) * progress;
+
+    } else {
+
+        player.x = Math.max(
+            0,
+            Math.min(
+                player.x,
+                canvas.width - player.width
+            )
+        );
+    }
 
     player.y = Math.max(
         0,
-        Math.min(player.y, canvas.height - player.height)
+        Math.min(
+            player.y,
+            canvas.height - player.height
+        )
     );
+
+    if (currentGameState === GAME_STATES.CELEBRATION) {
+
+        celebrationBaseY =
+            canvas.height / 2 - player.height / 2;
+    }
 
     player.velocityY = 0;
 
     obstacles.length = 0;
+
     lastObstacleTime = performance.now();
 }
 
@@ -753,10 +1457,13 @@ window.addEventListener("resize", handleCanvasResize);
 // Character selection.
 
 document.querySelectorAll(".character").forEach(button => {
+
     button.addEventListener("click", () => {
+
         selectedSkin = Number(button.dataset.skin);
 
         document.querySelectorAll(".character").forEach(character => {
+
             character.classList.remove("selected");
         });
 
@@ -768,10 +1475,13 @@ document.querySelectorAll(".character").forEach(button => {
 // Difficulty selection.
 
 if (difficultySelect) {
+
     difficultySelect.value = selectedDifficulty;
 
     difficultySelect.addEventListener("change", () => {
+
         if (DIFFICULTIES[difficultySelect.value]) {
+
             selectedDifficulty = difficultySelect.value;
         }
     });
@@ -781,69 +1491,112 @@ if (difficultySelect) {
 // Start and restart buttons.
 
 startButton.addEventListener("click", startGame);
+
 restartButton.addEventListener("click", startGame);
 
 
 // Pause and Escape buttons.
 
 if (pauseButton) {
+
     pauseButton.addEventListener("click", pauseGame);
 }
 
 if (escapeButton) {
+
     escapeButton.addEventListener("click", pauseGame);
 }
 
 if (resumeButton) {
+
     resumeButton.addEventListener("click", resumeGame);
 }
 
 if (mainMenuButton) {
+
     mainMenuButton.addEventListener("click", returnToMainMenu);
 }
 
 
-// 16. Initialization
+// 18. Initialization
 
-function loadAssets() {
-    const images = Object.values(spriteSheets);
+function loadImage(image) {
 
-    return Promise.all(
-        images.map(image => {
-            return new Promise((resolve, reject) => {
-                if (image.complete) {
-                    if (image.naturalWidth > 0) {
-                        resolve();
-                    } else {
-                        reject(new Error("Image failed to load: " + image.src));
-                    }
+    return new Promise(resolve => {
 
-                    return;
-                }
+        if (image.complete) {
 
-                image.addEventListener("load", resolve, { once: true });
+            if (image.naturalWidth === 0) {
 
-                image.addEventListener("error", () => {
-                    reject(new Error("Image failed to load: " + image.src));
-                }, { once: true });
-            });
-        })
+                console.warn(
+                    "Failed to load image:",
+                    image.src
+                );
+            }
+
+            resolve();
+
+            return;
+        }
+
+        image.addEventListener(
+            "load",
+            resolve,
+            { once: true }
+        );
+
+        image.addEventListener(
+            "error",
+            () => {
+
+                console.warn(
+                    "Failed to load image:",
+                    image.src
+                );
+
+                resolve();
+            },
+            { once: true }
+        );
+    });
+}
+
+
+async function loadAssets() {
+
+    const images = [
+        ...Object.values(spriteSheets),
+        duisburgSkyline
+    ];
+
+    await Promise.all(
+        images.map(image => loadImage(image))
     );
 }
 
+
+// Initialize game.
+
 async function initializeGame() {
+
     try {
+
         setupCharacterPreviews();
 
         await loadAssets();
 
         resizeCanvas();
+
         updateGameControls();
 
         requestAnimationFrame(gameLoop);
 
     } catch (error) {
-        console.error("Failed to load game assets:", error);
+
+        console.error(
+            "Failed to initialize game:",
+            error
+        );
     }
 }
 
