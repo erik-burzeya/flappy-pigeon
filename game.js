@@ -51,45 +51,41 @@ const CELEBRATION_CONFIG = {
     bobSpeed: 3
 };
 
-// Skyline movement is active during normal gameplay, not during the celebration.
-const SKYLINE_CONFIG = {
-    speed: 45 // Canvas pixels per second.
-};
-
 const DIFFICULTIES = {
     easy: {
-        obstacleSpeed: 1.5,
-        obstacleGap: 220,
-        obstacleMinSpacing: 300,
+        // Horizontal world speed is the pigeon's forward-flight speed.
+        obstacleSpeed: 150, // Logical pixels per second.
+        obstacleGap: 250,
+        obstacleMinSpacing: 360,
         obstacleInterval: 2300,
         targetScore: 10,
-        gravity: 0.105,
-        flapStrength: -3.4,
+        gravity: 420, // Logical pixels per second squared.
+        flapStrength: -235, // Logical pixels per second.
         flightVariation: 0,
         flightVariationFrequency: 0
     },
 
     normal: {
-        obstacleSpeed: 1.9,
+        obstacleSpeed: 205,
         obstacleGap: 190,
-        obstacleMinSpacing: 220,
+        obstacleMinSpacing: 240,
         obstacleInterval: 2000,
         targetScore: 20,
-        gravity: 0.12,
-        flapStrength: -3.8,
-        flightVariation: 0.012,
+        gravity: 500,
+        flapStrength: -280,
+        flightVariation: 45,
         flightVariationFrequency: 1.8
     },
 
     hard: {
-        obstacleSpeed: 2.2,
-        obstacleGap: 170,
+        obstacleSpeed: 280,
+        obstacleGap: 135,
         obstacleMinSpacing: 150,
         obstacleInterval: 1800,
         targetScore: 30,
-        gravity: 0.14,
-        flapStrength: -4.05,
-        flightVariation: 0.025,
+        gravity: 600,
+        flapStrength: -330,
+        flightVariation: 90,
         flightVariationFrequency: 2.5
     }
 };
@@ -214,11 +210,13 @@ const player = {
     velocityY: 0
 };
 
-function updatePlayer(elapsed) {
-    player.velocityY += activeDifficulty.gravity +
+function updatePlayer(elapsed, deltaTime) {
+    player.velocityY += (
+        activeDifficulty.gravity +
         Math.sin(elapsed * activeDifficulty.flightVariationFrequency) *
-            activeDifficulty.flightVariation;
-    player.y += player.velocityY;
+            activeDifficulty.flightVariation
+    ) * deltaTime;
+    player.y += player.velocityY * deltaTime;
 }
 
 function flapPlayer() {
@@ -351,11 +349,11 @@ function createObstacle() {
     });
 }
 
-function updateObstacles() {
+function updateObstacles(deltaTime) {
 
     for (let i = obstacles.length - 1; i >= 0; i--) {
 
-        obstacles[i].x -= activeDifficulty.obstacleSpeed;
+        obstacles[i].x -= activeDifficulty.obstacleSpeed * deltaTime;
 
         if (obstacles[i].x + obstacles[i].width < 0) {
             obstacles.splice(i, 1);
@@ -741,7 +739,7 @@ function updateSkyline(timestamp) {
     const { maxOffset } = getSkylineLayout();
 
     skylineOffset = Math.min(
-        skylineOffset + SKYLINE_CONFIG.speed * deltaTime,
+        skylineOffset + activeDifficulty.obstacleSpeed * 0.4 * deltaTime,
         maxOffset
     );
 }
@@ -1194,9 +1192,9 @@ function gameLoop(timestamp) {
         flightElapsed += flightDeltaTime;
         lastFlightUpdate = timestamp;
 
-        updatePlayer(flightElapsed);
+        updatePlayer(flightElapsed, flightDeltaTime);
 
-        updateObstacles();
+        updateObstacles(flightDeltaTime);
 
         updateScore();
 

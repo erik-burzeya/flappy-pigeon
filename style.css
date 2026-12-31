@@ -278,6 +278,18 @@ button:focus-visible {
     line-height: 1.8;
 }
 
+.github-link {
+    color: inherit;
+    opacity: 0.72;
+    text-decoration: none;
+}
+
+.github-link:hover,
+.github-link:focus-visible {
+    opacity: 1;
+    text-decoration: underline;
+}
+
 
 /* ---------- Responsive Design ---------- */
 
